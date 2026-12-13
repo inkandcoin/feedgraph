@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ec">
+<title>FeedGraph · 订阅</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/base.css">
+<script src="/i18n.js"></script>
+<script src="/ui.js"></script>
+<style>
+.feed .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.feed h2 { font-size: 16px; margin: 0; font-weight: 650; }
+.feed h2 a { color: var(--fg); text-decoration: none; }
+.feed h2 a:hover { color: var(--accent); }
+.feed h2 a::after { content: " ↗"; font-size: 0.8em; color: var(--dim); }
+.feed .meta { font-size: 12px; color: var(--dim); }
+.feed .acts { display: flex; gap: 7px; flex-wrap: wrap; margin: 12px 0 2px; }
+.feed ul { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.feed li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.feed li:last-child { border-bottom: 0; padding-bottom: 0; }
+.feed li a { color: var(--fg); font-weight: 500; text-decoration: none; }
+.feed li a:hover { color: var(--accent); }
+.feed li .d { color: var(--dim); font-size: 11.5px; margin-left: 7px; font-family: var(--font-mono); }
+.feed li .x { color: var(--fg-2); font-size: 12.5px; margin-top: 3px; line-height: 1.55; }
+.none {
+  padding: 22px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--dim);
+  font-size: 13.5px;
+  text-align: center;
+}
+</style>
+</head>
+<body data-nav="feeds" data-i18n-title="title.feeds">
+<header id="fg-nav"></header>
+<main class="fg-main">
+  <div class="fg-head">
+    <div>
+      <h1 data-i18n="feeds.heading">订阅</h1>
+    </div>
+  </div>
+
+  <div id="toknote"></div>
+  <!--FEEDS-->
+</main>
+
+<script>
+/* 令牌只在「设置 · 访问令牌」里生成，生成时顺手存进这个浏览器（同一个 localStorage 键）。
+   这一页不提供生成/粘贴：订阅地址只是被复制走的，不是要在这儿管的东西。 */
+const KEY = 'fg_feed_token';
+const { copy, toast, t } = window.GL;
+
+function token() {
+  try { return localStorage.getItem(KEY) || ''; } catch (_) { return ''; }
+}
+
+function urlOf(path) {
+  const tok = token();
+  return location.origin + path + (tok ? '?token=' + encodeURIComponent(tok) : '');
+}
+
+function paint() {
+  document.getElementById('toknote').innerHTML = token() ? '' :
+    `<div class="fg-card"><div class="dim-text">${t('feeds.no_token')}</div></div>`;
+}
+
+document.querySelectorAll('[data-copy]').forEach(b => {
+  b.onclick = async () => {
+    const ok = await copy(urlOf(b.dataset.copy));
+    if (ok) {
+      const orig = b.textContent;
+      b.textContent = t('common.copied');
+      setTimeout(() => { b.textContent = orig; }, 1200);
+    } else {
+      toast(t('common.copy_failed'), true);
+    }
+  };
+});
+
+document.addEventListener('fg:langchange', paint);
+paint();
+</script>
+</body>
+</html>

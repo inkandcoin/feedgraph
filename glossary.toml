@@ -1,0 +1,9 @@
+# 示例术语表（TOML）：供 map.translate 在 engine = "llm" 时引用。
+# 用法：在节点参数里填 glossary = "glossary.toml"。
+
+[term]
+"RSS" = "RSS"
+"Feed" = "订阅源"
+"Agent" = "智能体"
+"Embedding" = "向量嵌入"
+"Open Source" = "开源"

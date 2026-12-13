@@ -1,0 +1,23 @@
+{
+  "//": "只做类型检查，不产出任何文件（web/ 是裸 JS，改完 restart 就生效）。跑：tools/typecheck.sh",
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "noUnusedLocals": true
+  },
+  "include": [
+    "web/**/*.js"
+  ]
+}

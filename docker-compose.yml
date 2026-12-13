@@ -1,0 +1,22 @@
+services:
+  feedgraph:
+    build: .
+    image: feedgraph:latest
+    container_name: feedgraph
+    restart: unless-stopped
+    ports:
+      # 默认只监听本机，配合反向代理终结 TLS；如需局域网直连可改为 "8789:8789"
+      - "127.0.0.1:8789:8789"
+    environment:
+      TZ: ${TZ:-UTC}
+      HOME: /app
+      FG_ROOT: /app
+    volumes:
+      # 全部状态都在 data/：sqlite 派生表、源状态、推送日志、auth.json、endpoints.json、mt_endpoints.json、layout/
+      - ./data:/app/data
+      # 图定义文件（*.toml）
+      - ./graphs:/app/graphs
+      # sink.rss / 任意节点 feed 的静态导出产物（Atom / 页面）
+      - ./out:/app/out
+      # 可选兜底凭据：宿主 ~/.config/feedgraph/config.toml → 容器内 $HOME/.config/feedgraph
+      - ${HOME}/.config/feedgraph:/app/.config/feedgraph:ro

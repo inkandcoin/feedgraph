@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ec">
+<title>FeedGraph</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/base.css">
+<script src="/i18n.js"></script>
+<script src="/ui.js"></script>
+<style>
+.g-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.g-info { min-width: 0; flex: 1 1 280px; }
+.g-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gn { font-size: 15.5px; font-weight: 650; color: var(--fg); text-decoration: none; }
+.gn:hover { color: var(--accent); text-decoration: none; }
+.gid { font-family: var(--font-mono); font-size: 11.5px; color: var(--dim); }
+.gm { font-size: 12.5px; color: var(--fg-2); margin-top: 4px; }
+.gm-run { margin-top: 2px; font-size: 12px; }
+.ga-main { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.g-rhythm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+  padding-top: 10px; border-top: 1px solid var(--line); }
+.g-rhythm .fg-label { font-size: 13px; margin-bottom: 0; }
+.g-rhythm [hidden] { display: none !important; }
+.rh-mode { width: 126px; }
+.rh-nm, .rh-nh { width: 108px; }
+.rh-min, .rh-dmin { width: 80px; }
+.rh-day { width: 84px; }
+.rh-hours { width: 92px; }
+.rh-time { width: 118px; }
+.rh-raw { width: 200px; }
+/* 星期几：七个可点的方片，一行放得下，也不用按住 Ctrl 多选 */
+.rh-wks { display: inline-flex; gap: 4px; }
+.rh-wk {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg-2);
+  border-radius: 6px;
+  padding: 4px 7px;
+  font: 500 12px/1.3 var(--font-sans);
+  cursor: pointer;
+}
+.rh-wk:hover { border-color: var(--line-strong); color: var(--fg); }
+.rh-wk[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.fg-status-inline { max-width: 100%; }
+/* 预览 + 保存 + 暂停成一组，整体靠右：左边「在配什么」，右边「配完会怎样」*/
+.rh-tail { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.fg-status-inline.err { color: var(--bad); }
+.fg-status-inline { font-size: 12px; color: var(--fg-2); }
+/* 红停绿行：只调边框，浅一点 */
+.fg-card.g-live { border-color: color-mix(in srgb, var(--ok) 30%, var(--line)); }
+.fg-card.g-paused { border-color: color-mix(in srgb, var(--bad) 28%, var(--line)); }
+.fg-card.g-paused .gm, .fg-card.g-paused .gn { color: var(--fg-2); }
+/* 没有标题：顶上就是一块「新建」，占满一行——它自己就是一条，不留空白 */
+.fg-main { padding-top: 20px; }
+.fg-add { margin-bottom: 12px; }
+.fg-add-btn {
+  width: 100%;
+  padding: 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--dim);
+  font: 500 13.5px/1.2 var(--font-sans);
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background .12s;
+}
+.fg-add-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+/* `hidden` 打不过 display:flex */
+.fg-add .fg-panel[hidden], .fg-add-btn[hidden] { display: none; }
+.btn.go, button.btn.go { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 32%, var(--line)); }
+.btn.go:hover, button.btn.go:hover { background: var(--ok-soft); border-color: var(--ok); }
+.fg-card.g-running { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+</style>
+</head>
+<body data-nav="graphs" data-i18n-title="title.graphs">
+<header id="fg-nav"></header>
+<main class="fg-main">
+  <div class="fg-add">
+    <button type="button" class="fg-add-btn" id="toggle-new" data-i18n="graphs.new_btn">+ 新建图</button>
+    <form id="new" class="fg-form-row fg-panel" hidden>
+      <div class="field">
+        <label class="fg-label" data-i18n="settings.ep_name">名称</label>
+        <input class="fg-input" name="name" placeholder="每日摘要" data-i18n-placeholder="graphs.new_name" required>
+      </div>
+      <button type="submit" class="btn primary" data-i18n="graphs.create_open">创建并打开</button>
+      <button type="button" class="btn ghost" id="cancel-new" data-i18n="common.cancel">取消</button>
+    </form>
+  </div>
+
+  <div class="fg-status" id="st" style="margin:0 0 12px"></div>
+
+  <!--GRAPHS-->
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const { esc, toast, t } = window.GL;
+const st = $('st');
+const msg = (s, ok) => { st.textContent = s; st.className = 'fg-status ' + (ok ? 'ok' : 'err'); toast(s, !ok); };
+
+const addBtn = $('toggle-new');
+const addForm = $('new');
+addBtn.onclick = () => {
+  addBtn.hidden = true;
+  addForm.hidden = false;
+  addForm.querySelector('input[name=name]').focus();
+};
+$('cancel-new').onclick = () => {
+  addForm.hidden = true;
+  addBtn.hidden = false;
+  addForm.reset();
+};
+
+async function post(body, method = 'POST') {
+  const r = await fetch('api/graphs', {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { msg(j.error || t('common.failed'), false); return null; }
+  return j;
+}
+
+/* 运行周期：一个「频次模式」+ 按模式露出来的 1~2 个小控件，永远一行。
+   全部拼成 5 段 cron 存盘。`every = 3h`（距上次跑完）是旧写法，读的时候映射到
+   最接近的档位——它答不了「每天几点」，所以不再作为可选模式。
+
+   任何改动都敲一次服务端预览（`/api/schedule/<id>/preview`）：把接下来三次的时间
+   直接印在按钮旁边。配置有没有偏，看时间一眼就知道，比任何文字说明都管用。 */
+document.querySelectorAll('.fg-card[data-id]').forEach(c => {
+  const q = s => c.querySelector(s);
+  const mode = q('.rh-mode');
+  const nm = q('.rh-nm');
+  const nh = q('.rh-nh');
+  const min = q('.rh-min');
+  const hours = q('.rh-hours');
+  const dmin = q('.rh-dmin');
+  const wkbox = q('.rh-wks');
+  const wks = [...c.querySelectorAll('.rh-wk')];
+  const time = q('.rh-time');
+  const day = q('.rh-day');
+  const raw = q('.rh-raw');
+  const save = q('[data-act=rh]');
+  const pause = q('[data-act=pause]');
+  const msg = q('[data-msg]');
+  if (!mode || !save) return;
+  const gid = c.dataset.id;
+
+  const hhmm = () => {
+    if (!time.value) time.value = '08:00';
+    const [h, m] = time.value.split(':');
+    return [Number(m) || 0, Number(h) || 0];
+  };
+
+  /** 当前控件 → cron；`null` = 这组值不成立（比如小时写了 26、星期一个没选）。 */
+  const value = () => {
+    const m = mode.value;
+    if (!m) return '';
+    if (m === 'minute') return `*/${nm.value} * * * *`;
+    if (m === 'hour') return `${Number(min.value)} */${nh.value} * * *`;
+    if (m === 'day') {
+      const hs = (hours.value || '').split(/[,，\s]+/).filter(Boolean).map(Number);
+      if (!hs.length || hs.some(h => !Number.isInteger(h) || h < 0 || h > 23)) return null;
+      const clean = [...new Set(hs)].sort((a, b) => a - b).join(',');
+      return `${Number(dmin.value)} ${clean} * * *`;
+    }
+    if (m === 'week') {
+      const ds = wks.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.d);
+      if (!ds.length) return null;
+      const [mm, hh] = hhmm();
+      return `${mm} ${hh} * * ${ds.join(',')}`;
+    }
+    if (m === 'month') {
+      const [mm, hh] = hhmm();
+      return `${mm} ${hh} ${day.value} * *`;
+    }
+    return raw.value.trim();
+  };
+  const initial = value();
+
+  let tick = null;
+  const preview = async () => {
+    const v = value();
+    if (v === null) {
+      msg.textContent = t('graphs.invalid_rhythm');
+      msg.className = 'fg-status-inline err';
+      save.disabled = true;
+      return;
+    }
+    if (v === '') {
+      msg.textContent = '';
+      msg.className = 'fg-status-inline';
+      save.disabled = v === initial;
+      return;
+    }
+    try {
+      const r = await fetch(`api/schedule/${encodeURIComponent(gid)}/preview`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rhythm: v }),
+      });
+      const j = await r.json().catch(() => ({}));
+      const rawTxt = j.text || '';
+      const txt = rawTxt.startsWith('下次 ') ? t('graphs.next_prefix') + rawTxt.slice(3) : rawTxt;
+      msg.textContent = j.ok ? txt : (j.error || t('graphs.preview_fail'));
+      msg.className = 'fg-status-inline' + (j.ok ? '' : ' err');
+      // 预览说它不成立（比如周写了 9）就别让点保存——服务端会拒，但没必要多点一次
+      save.disabled = !j.ok || v === initial;
+    } catch (_) {
+      msg.textContent = '';
+    }
+  };
+  const soon = () => { clearTimeout(tick); tick = setTimeout(preview, 250); };
+
+  const sync = () => {
+    const m = mode.value;
+    nm.hidden = m !== 'minute';
+    nh.hidden = min.hidden = m !== 'hour';
+    hours.hidden = dmin.hidden = m !== 'day';
+    wkbox.hidden = m !== 'week';
+    time.hidden = m !== 'week' && m !== 'month';
+    day.hidden = m !== 'month';
+    raw.hidden = m !== 'custom';
+    // 没有节奏时「暂停」留着位置但置灰：抽走会让相邻卡片的按钮对不齐
+    if (pause) pause.disabled = m === '';
+    const v = value();
+    save.disabled = v === null || v === initial;
+    soon();
+  };
+
+  mode.onchange = sync;
+  [nm, nh, min, hours, dmin, time, day, raw].forEach(el => {
+    if (el) el.oninput = sync;
+  });
+  wks.forEach(b => b.onclick = () => {
+    b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    sync();
+  });
+
+  save.onclick = async () => {
+    const r = await fetch('api/schedule/' + encodeURIComponent(gid), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rhythm: value() }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { msg.textContent = j.error || t('common.save_failed'); msg.className = 'fg-status-inline err'; return; }
+    msg.textContent = t('common.saved');
+    msg.className = 'fg-status-inline';
+    setTimeout(() => location.reload(), 500);
+  };
+
+  sync();
+  document.addEventListener('fg:langchange', () => { if (value()) preview(); });
+});
+
+document.querySelectorAll('[data-act=pause]').forEach(b => b.onclick = async () => {
+  const card = b.closest('.fg-card');
+  const gid = card.dataset.id;
+  const next = b.dataset.paused === '1' ? false : true;
+  const r = await fetch('api/schedule/' + encodeURIComponent(gid), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paused: next }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { card.querySelector('[data-msg]').textContent = j.error || t('common.failed'); return; }
+  location.reload();
+});
+
+$('new').onsubmit = async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target).entries());
+  const j = await post({ name: d.name });
+  if (j) location.href = '/graph/' + encodeURIComponent(j.key) + '/';
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,547 @@
+/* FeedGraph · 全站共享样式（Ink & Coin 品牌色系，支持亮/暗切换） */
+:root {
+  --bg: #f6f3ec;         /* 棉纸白 Cotton Paper */
+  --surface: #fcfaf6;
+  --surface-2: #ece7dc;
+  --fg: #1a1b1e;         /* 松烟墨 Carbon Ink */
+  --fg-2: #43464e;
+  --dim: #595d66;
+  --line: #d8d2c5;
+  --line-strong: #c4bdb0;
+  --accent: #1c3b57;     /* 钢笔蓝 Prussian Ink */
+  --accent-hover: #132a40;
+  --accent-soft: #e5edf3;
+  --accent-fg: #1c3b57;
+  --coin: #a87424;       /* 古铜金 Brass Coin */
+  --coin-soft: rgba(168, 116, 36, 0.12);
+  /* 实心底（accent / bad）上的前景色：亮色主题下是棉纸白，暗色主题下必须换成深色，
+     否则白字压在雾蓝 #9bb6cc 等浅底上对比度不够。 */
+  --on-accent: #f6f3ec;
+  --on-bad: #f6f3ec;
+  --ok: #1d6b42;
+  --ok-soft: #eaf5ef;
+  --warn: #a87424;
+  --warn-soft: rgba(168, 116, 36, 0.12);
+  --bad: #b83b2a;
+  --bad-soft: rgba(184, 59, 42, 0.1);
+  --shadow-sm: 0 1px 2px rgba(26, 27, 30, 0.04);
+  --shadow-md: 0 6px 20px rgba(26, 27, 30, 0.07);
+  --shadow-lg: 0 18px 48px rgba(26, 27, 30, 0.14);
+  --dot-grid: #d8d2c5;
+
+  --src: #1c3b57;
+  --batch: #2d6a6a;
+  --map: #a87424;
+  --reduce: #3b6b8f;
+  --sink: #6b4c7a;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --nav-h: 52px;
+}
+
+[data-theme="dark"] {
+  --bg: #1a1b1e;         /* 松烟墨 Carbon Ink */
+  --surface: #23252a;
+  --surface-2: #2c2f36;
+  --fg: #f6f3ec;         /* 棉纸白 Cotton Paper */
+  --fg-2: #c8cdd4;
+  --dim: #989fa9;
+  --line: #343840;
+  --line-strong: #464b55;
+  --accent: #9bb6cc;     /* 雾蓝 Slate Mist */
+  --accent-hover: #bed3e3;
+  --accent-soft: #1f2730;
+  --accent-fg: #9bb6cc;
+  --coin: #d9a443;       /* 亮铜金 Coin Gold */
+  --coin-soft: rgba(217, 164, 67, 0.14);
+  --on-accent: #1a1b1e;
+  --on-bad: #1a1b1e;
+  --ok: #5bb982;
+  --ok-soft: rgba(91, 185, 130, 0.12);
+  --warn: #d9a443;
+  --warn-soft: rgba(217, 164, 67, 0.14);
+  --bad: #e06c5a;
+  --bad-soft: rgba(224, 108, 90, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.56);
+  --dot-grid: #2c2f36;
+
+  --src: #9bb6cc;
+  --batch: #5eb8b0;
+  --map: #d9a443;
+  --reduce: #7fb3d5;
+  --sink: #b89ad4;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.6 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* 顶部导航栏 */
+.fg-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--nav-h);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.fg-nav-in {
+  max-width: 920px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.fg-brand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.fg-brand:hover { text-decoration: none; color: var(--fg); }
+.fg-brand-mark {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.fg-brand-mark svg { width: 100%; height: 100%; display: block; }
+.fg-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fg-links::-webkit-scrollbar { display: none; }
+.fg-links a {
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  color: var(--fg-2);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background .12s, color .12s;
+}
+.fg-links a:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+  text-decoration: none;
+}
+.fg-links a.active {
+  background: var(--surface-2);
+  color: var(--fg);
+  font-weight: 600;
+}
+.fg-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+/* 主题切换按钮 */
+.fg-theme-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg-2);
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background .12s;
+}
+.fg-theme-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--fg);
+  background: var(--surface-2);
+}
+.fg-theme-btn svg { width: 15px; height: 15px; display: block; }
+
+/* 语言切换器 */
+.fg-lang-sel {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background .12s;
+}
+.fg-lang-sel:hover,
+.fg-lang-sel:focus {
+  border-color: var(--line-strong);
+  color: var(--fg);
+  background: var(--surface-2);
+  outline: none;
+}
+
+/* 页面主体容器 */
+.fg-main {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 28px 20px 80px;
+}
+.fg-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.fg-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.fg-head .sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+.fg-head-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fg-sec {
+  margin: 28px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fg-sec h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-2);
+  letter-spacing: 0.02em;
+}
+.fg-sec .count {
+  font-weight: 500;
+  color: var(--dim);
+  margin-left: 4px;
+}
+
+/* 摘要状态条 */
+.fg-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--fg-2);
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.fg-metrics b {
+  color: var(--fg);
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+.fg-metrics a { color: var(--fg-2); }
+.fg-metrics a:hover { color: var(--accent); text-decoration: none; }
+
+/* 卡片与列表 */
+.fg-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s;
+}
+.fg-card:hover { border-color: var(--line-strong); }
+.fg-card.off { opacity: 0.6; }
+.fg-card.running { border-color: var(--accent); }
+
+.fg-empty {
+  padding: 22px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--dim);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+/* 按钮体系 */
+.btn, button.btn, a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: 500 13px/1.2 var(--font-sans);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.btn:hover, button.btn:hover, a.btn:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  text-decoration: none;
+}
+.btn.primary, button.btn.primary, a.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.btn.primary:hover, button.btn.primary:hover, a.btn.primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.btn.ghost, button.btn.ghost, a.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg-2);
+}
+.btn.ghost:hover, button.btn.ghost:hover, a.btn.ghost:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+.btn.danger, button.btn.danger {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 28%, var(--line));
+  background: transparent;
+}
+.btn.danger:hover, button.btn.danger:hover {
+  background: var(--bad-soft);
+  border-color: color-mix(in srgb, var(--bad) 50%, var(--line));
+}
+.btn.sm, button.btn.sm, a.btn.sm {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+.btn:disabled, button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* 表单控件 */
+.fg-input, .fg-select, .fg-textarea {
+  font: 13px/1.4 var(--font-sans);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  outline: none;
+  transition: border-color .12s, box-shadow .12s;
+}
+.fg-input.mono, .fg-textarea.mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.fg-input:focus, .fg-select:focus, .fg-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.fg-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-2);
+  margin-bottom: 5px;
+}
+
+/* 徽标与代码 */
+.fg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--fg-2);
+  border: 1px solid var(--line);
+}
+.fg-badge.accent {
+  background: var(--accent-soft);
+  color: var(--accent-fg);
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.fg-badge.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 25%, transparent);
+}
+.fg-badge.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 25%, transparent);
+}
+.fg-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+code.fg-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+/* 键值对行 */
+.fg-kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.fg-kv:first-child { padding-top: 2px; }
+.fg-kv:last-child { border-bottom: 0; padding-bottom: 2px; }
+.fg-kv span { color: var(--fg-2); }
+.fg-kv b {
+  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-align: right;
+  word-break: break-all;
+}
+
+/* 状态反馈与 Toast */
+.fg-status {
+  font-size: 12.5px;
+  margin: 8px 0 0;
+  color: var(--fg-2);
+}
+/* 没有话要说的时候别占一行位置：一个空 div 会在版面上留一块莫名其妙的空白 */
+.fg-status:empty { display: none; }
+.fg-status.ok { color: var(--ok); }
+.fg-status.err { color: var(--bad); }
+
+.fg-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 80;
+  padding: 9px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: var(--shadow-lg);
+  max-width: 90vw;
+}
+.fg-toast.err {
+  background: var(--bad);
+  color: var(--on-bad);
+}
+.fg-toast.ok {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.ok-text { color: var(--ok); }
+.bad-text { color: var(--bad); }
+.dim-text { color: var(--dim); }
+
+/* 折叠表单面板 */
+.fg-panel {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.fg-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+.fg-form-row > .field { flex: 1 1 160px; min-width: 0; }
+.fg-form-row > .field input,
+.fg-form-row > .field select { width: 100%; }
+
+/* 页脚品牌露出（仅底部右侧） */
+.fg-colophon {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 20px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.fg-colophon-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  text-decoration: none;
+}
+.fg-colophon-brand:hover { color: var(--accent); text-decoration: none; }
+
+@media (max-width: 640px) {
+  .fg-nav-in { padding: 0 12px; gap: 10px; }
+  .fg-main { padding: 20px 14px 64px; }
+  .fg-head h1 { font-size: 20px; }
+  .fg-card { padding: 14px; }
+  .fg-colophon { padding: 0 14px 28px; }
+}

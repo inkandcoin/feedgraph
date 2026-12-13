@@ -1,0 +1,43 @@
+[project]
+name = "feedgraph"
+version = "0.1.0"
+description = "FeedGraph：feed 进 / feed 出 的信息处理图"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+keywords = ["rss", "atom", "json-feed", "ai", "translation", "pipeline", "self-hosted"]
+# 核心引擎零第三方依赖；map.fulltext 默认使用自带的 lite 抽取器。
+# 如需使用 trafilatura 或 magic-html 抽取引擎，可安装可选依赖：
+#   uv sync --extra fulltext
+dependencies = []
+
+[project.optional-dependencies]
+fulltext = [
+    "trafilatura>=2.3.1",
+    "magic-html>=0.1.8",
+]
+
+[project.scripts]
+feedgraph = "feedgraph.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["feedgraph"]
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]          # 中文注释与提示词里有长行
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

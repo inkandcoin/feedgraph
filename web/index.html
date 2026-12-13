@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ec">
+<title>FeedGraph · 画布</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="app.css">
+<script src="/i18n.js"></script>
+<script src="/ui.js"></script>
+</head>
+<body data-i18n-title="title.canvas">
+<div id="app">
+  <div id="stage">
+    <div id="toolbar">
+      <div class="tb-group">
+        <button id="home" class="tb-icon" title="回到 FeedGraph 首页" data-i18n-title="canvas.home_title" aria-label="回首页"><svg viewBox="-108 -108 216 216" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M -37 -44 C 0 -44 2 -6 25 0 M -37 44 C 0 44 2 6 25 0" stroke-width="14"/><circle cx="-55" cy="-44" r="18" stroke-width="14"/><circle cx="-55" cy="44" r="18" stroke-width="14"/><circle cx="49" cy="0" r="24" fill="var(--coin, #A87424)" stroke="none"/></svg></button>
+        <span id="hint"></span>
+      </div>
+      <div class="tb-group">
+        <button id="add" data-i18n="canvas.add_node">+ 节点</button>
+        <button id="fit" title="缩放适应窗口" data-i18n="canvas.fit" data-i18n-title="canvas.fit_title">适应</button>
+        <button class="primary" id="run" title="立刻跑一趟（不影响定时节奏）" data-i18n="canvas.run" data-i18n-title="canvas.run_title">立即运行</button>
+      </div>
+      <div class="tb-group">
+        <button id="subs" class="ghost" title="这张图的订阅列表" data-i18n="canvas.subs" data-i18n-title="canvas.subs_title">订阅</button>
+        <button id="rename-graph" class="ghost" title="改这张图的名字" data-i18n="canvas.rename" data-i18n-title="canvas.rename_title">改名</button>
+        <button id="duplicate" class="ghost" title="复制这张图" data-i18n="canvas.duplicate" data-i18n-title="canvas.duplicate_title">复制</button>
+        <button id="drop" class="ghost danger" title="删除这张图" data-i18n="canvas.drop" data-i18n-title="canvas.drop_title">删除图</button>
+      </div>
+      <div class="tb-group">
+        <select class="fg-lang-sel" data-fg-lang></select>
+        <button type="button" class="fg-theme-btn" data-fg-theme></button>
+      </div>
+    </div>
+    <div id="world">
+      <svg id="wires"></svg>
+    </div>
+    <div id="log"></div>
+  </div>
+  <aside id="side">
+    <header>
+      <div class="t" data-i18n="canvas.side_head">节点</div>
+      <div class="n" id="side-title" data-i18n="canvas.side_none">未选中</div>
+    </header>
+    <div class="body" id="side-body">
+      <div class="empty" data-i18n-html="canvas.side_empty">点击任意节点查看配置与输出。<br>
+      从节点右侧圆点拖到另一节点可连线；悬停节点点右侧「+」可快速追加下游。<br>
+      点击连线可删除，选中节点按 Delete 可删除。</div>
+    </div>
+  </aside>
+</div>
+
+<div id="palette" hidden>
+  <div class="pmask"></div>
+  <div class="pcard">
+    <div class="phead"><span data-i18n="canvas.palette_title">添加节点</span> <span class="pclose" id="pclose">✕</span></div>
+    <div class="pbody" id="pbody"></div>
+  </div>
+</div>
+
+<dialog id="ask" class="ask-dlg">
+  <form method="dialog" id="ask-form">
+    <h3 id="ask-title"></h3>
+    <input class="fg-input" id="ask-input" autocomplete="off" spellcheck="false">
+    <div class="ask-acts">
+      <button type="button" class="btn" id="ask-cancel" data-i18n="common.cancel">取消</button>
+      <button type="submit" class="btn primary" id="ask-ok" data-i18n="common.ok">确定</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

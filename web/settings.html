@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ec">
+<title>FeedGraph · 设置</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/base.css">
+<script src="/i18n.js"></script>
+<script src="/ui.js"></script>
+<style>
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row input { flex: 1 1 180px; min-width: 0; }
+/* flex 会盖过浏览器默认的 [hidden] */
+.row[hidden] { display: none; }
+/* 「口令 ······ 修改」那种行：右边是动作，跟左边的值待在一块 */
+.kv-act { display: inline-flex; align-items: center; gap: 10px; }
+.fg-pw { letter-spacing: 2px; color: var(--dim); }
+.tk {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+.tk:first-child { padding-top: 2px; }
+.tk:last-child { border-bottom: 0; padding-bottom: 2px; }
+.tk-id { font-family: var(--font-mono); font-size: 11.5px; color: var(--dim); }
+.tk-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tk-name b { cursor: text; border-bottom: 1px dashed var(--line-strong); }
+.tk-name b:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.tk-edit { flex: 0 1 220px; padding: 4px 8px; font-size: 13px; }
+
+.ep-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ep-item:first-child { padding-top: 2px; }
+.ep-item:last-child { border-bottom: 0; padding-bottom: 2px; }
+.ep-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ep-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ep-name { font-weight: 600; font-size: 14px; }
+.ep-url { font-family: var(--font-mono); font-size: 12px; color: var(--dim); margin-top: 3px; word-break: break-all; }
+.ep-form {
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 10px;
+}
+.ep-form input, .ep-form textarea { width: 100%; }
+.ep-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+/* 拉取回来的模型：一份可用清单，勾选才是要用的 */
+.ep-models { display: grid; gap: 2px; max-height: 220px; overflow: auto;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 8px 10px; background: var(--bg); }
+.ep-models[hidden] { display: none; }
+.ep-pick-head { font-size: 12px; color: var(--fg-2); display: flex;
+  align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.ep-pick-all { display: flex; gap: 8px; flex: 0 0 auto; }
+.ep-pick-all button { background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; color: var(--accent); }
+.ep-pick-all button:hover { text-decoration: underline; }
+.ep-pick { display: flex; align-items: center; gap: 7px; font-size: 12.5px;
+  font-family: var(--font-mono); color: var(--fg); cursor: pointer; padding: 2px 0; }
+.ep-pick input { width: 14px; height: 14px; flex: 0 0 auto; accent-color: var(--accent); }
+</style>
+</head>
+<body data-nav="settings" data-i18n-title="title.settings">
+<header id="fg-nav"></header>
+<main class="fg-main">
+  <div class="fg-head">
+    <div>
+      <h1 data-i18n="settings.heading">设置</h1>
+    </div>
+    <div class="fg-head-acts">
+      <a class="btn ghost" href="/logout" data-i18n="settings.logout">退出登录</a>
+    </div>
+  </div>
+
+  <div class="fg-sec">
+    <h2 data-i18n="settings.ep_title">模型端点</h2>
+    <button type="button" class="btn sm" id="add-ep" data-i18n="settings.ep_add">+ 添加端点</button>
+  </div>
+  <div class="fg-card" id="endpoints"><div class="dim-text" data-i18n="common.loading">读取中…</div></div>
+
+  <div class="fg-sec">
+    <h2 data-i18n="settings.mt_title">翻译端点</h2>
+    <button type="button" class="btn sm" id="add-mt" data-i18n="settings.mt_add">+ 添加翻译端点</button>
+  </div>
+  <div class="fg-card" id="mt-endpoints"><div class="dim-text" data-i18n="common.loading">读取中…</div></div>
+
+  <div class="fg-sec"><h2 data-i18n="settings.user_title">用户</h2></div>
+  <div class="fg-card" id="user"><div class="dim-text" data-i18n="common.loading">读取中…</div></div>
+
+  <div class="fg-sec"><h2 data-i18n="settings.tokens_title">访问令牌</h2></div>
+  <div class="fg-card">
+    <div id="tokens"><div class="dim-text" data-i18n="common.loading">读取中…</div></div>
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+      <div class="row">
+        <input class="fg-input" id="newlabel" placeholder="新令牌备注（例如：iPhone Reeder）" data-i18n-placeholder="settings.token_ph">
+        <button type="button" class="btn primary" id="mint" data-i18n="settings.token_mint">生成令牌</button>
+      </div>
+      <div class="fg-status" id="tst"></div>
+    </div>
+  </div>
+
+  <div class="fg-sec"><h2 data-i18n="settings.site_title">站点与数据</h2></div>
+  <div class="fg-card" id="site"><div class="dim-text" data-i18n="common.loading">读取中…</div></div>
+  <div class="fg-card" id="data"><div class="dim-text" data-i18n="common.loading">读取中…</div></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const { esc, toast, t } = window.GL;
+function msg(el, s, ok) { el.textContent = s; el.className = 'fg-status ' + (ok ? 'ok' : 'err'); }
+
+async function post(url, body) {
+  const r = await fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  return [r.ok, await r.json().catch(() => ({}))];
+}
+
+/* ---------- 模型端点 ---------- */
+let epList = [];
+let epEdit = null;
+
+function epFormHtml(e) {
+  const ep = e || { id: '', label: '', base_url: '', models: [], has_key: false, key_hint: '' };
+  return `<form class="ep-form" data-id="${esc(ep.id)}">
+    <div><label class="fg-label">${t('settings.ep_name')}</label>
+      <input class="fg-input" name="label" value="${esc(ep.label)}" placeholder="${esc(t('settings.ep_name_ph'))}"></div>
+    <div><label class="fg-label">${t('settings.ep_id')}</label>
+      <input class="fg-input mono" name="id" value="${esc(ep.id)}" ${ep.id ? 'readonly' : ''} placeholder="default"></div>
+    <div><label class="fg-label">${t('settings.ep_url')}</label>
+      <input class="fg-input mono" name="base_url" value="${esc(ep.base_url)}" placeholder="https://openrouter.ai/api/v1"></div>
+    <div><label class="fg-label">${t('settings.ep_key')}${ep.has_key ? esc(t('settings.ep_key_set', { hint: ep.key_hint })) : ''}</label>
+      <input class="fg-input mono" name="api_key" type="password" autocomplete="off" placeholder="${ep.has_key ? esc(t('settings.ep_key_keep')) : 'sk-…'}"></div>
+    <div><label class="fg-label">${t('settings.ep_models')}</label>
+      <div class="ep-models" data-role="models-list" hidden></div>
+      <textarea class="fg-textarea mono" name="models" rows="2"
+        placeholder="${esc(t('settings.ep_models_ph'))}">${esc((ep.models || []).join(', '))}</textarea></div>
+    <div class="ep-acts">
+      <button type="submit" class="btn sm primary">${t('common.save')}</button>
+      ${ep.id ? `<button type="button" class="btn sm" data-act="test">${t('settings.ep_test')}</button>` : ''}
+      ${ep.id ? `<button type="button" class="btn sm" data-act="models">${t('settings.ep_fetch')}</button>` : ''}
+      ${ep.id && !ep.readonly ? `<button type="button" class="btn sm" data-act="def">${t('settings.ep_default')}</button>` : ''}
+      ${ep.id && !ep.readonly ? `<button type="button" class="btn sm danger" data-act="rm">${t('common.delete')}</button>` : ''}
+      <button type="button" class="btn sm ghost" data-act="cancel">${t('settings.ep_collapse')}</button>
+    </div>
+    <div class="fg-status ep-msg" style="margin:0"></div>
+  </form>`;
+}
+
+function renderEndpoints() {
+  const host = $('endpoints');
+  const rows = epList.map(e => {
+    const open = epEdit === e.id;
+    return `<div class="ep-item">
+      <div class="ep-head">
+        <div>
+          <div class="ep-top">
+            <span class="ep-name">${esc(e.label)}</span>
+            <span class="tk-id">${esc(e.id)}</span>
+            ${e.default ? `<span class="fg-badge accent">${t('settings.ep_default_badge')}</span>` : ''}
+            ${e.readonly ? '<span class="fg-badge">config.toml</span>' : ''}
+            ${e.has_key ? '' : `<span class="fg-badge bad">${t('settings.ep_nokey_badge')}</span>`}
+          </div>
+          <div class="ep-url">${esc(e.base_url)}</div>
+        </div>
+        <button type="button" class="btn sm ghost" data-ep-toggle="${esc(e.id)}">${open ? t('settings.ep_collapse') : t('settings.ep_edit')}</button>
+      </div>
+      ${open ? epFormHtml(e) : ''}
+    </div>`;
+  }).join('');
+  host.innerHTML = (rows || `<div class="dim-text">${t('settings.ep_none')}</div>`)
+    + (epEdit === '__new' ? epFormHtml(null) : '');
+
+  host.querySelectorAll('[data-ep-toggle]').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.epToggle;
+      epEdit = epEdit === id ? null : id;
+      renderEndpoints();
+    };
+  });
+  host.querySelectorAll('.ep-form').forEach(f => {
+    const m = f.querySelector('.ep-msg');
+    f.querySelector('[data-act=cancel]').onclick = () => { epEdit = null; renderEndpoints(); };
+    const getModelsBtn = f.querySelector('[data-act=models]');
+    if (getModelsBtn) getModelsBtn.onclick = async () => {
+      msg(m, t('settings.ep_fetching'), true);
+      const [ok, j] = await post(`api/endpoints/${encodeURIComponent(f.dataset.id)}/test`);
+      if (!ok || !j.ok) return msg(m, (j && j.error) || t('settings.ep_fetch_fail'), false);
+      const list = j.models || [];
+      if (!list.length) return msg(m, t('settings.ep_no_models'), false);
+
+      // 拉回来的是一份**可用清单**，不代表要用。这里给勾选框，未勾选的保存时被过滤掉。
+      // 已经配过模型的端点沿用原选择，第一次拉则全选（先不丢东西，自己取消不要的）。
+      const box = f.querySelector('[data-role=models-list]');
+      const ta = f.querySelector('[name=models]');
+      const cur = ta.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+      const keep = cur.length ? new Set(cur) : null;
+      box.innerHTML = `<div class="ep-pick-head">${esc(t('settings.ep_pick_head', { n: list.length }))}`
+        + `<span class="ep-pick-all"><button type="button" data-pick="all">${t('settings.ep_pick_all')}</button>`
+        + `<button type="button" data-pick="none">${t('settings.ep_pick_none')}</button></span></div>`
+        + list.map(x => `<label class="ep-pick"><input type="checkbox" value="${esc(x)}"`
+          + `${!keep || keep.has(x) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('');
+      box.hidden = false;
+      ta.hidden = true;
+      const sync = () => {
+        ta.value = [...box.querySelectorAll('input:checked')].map(i => i.value).join(', ');
+      };
+      box.onchange = sync;
+      box.querySelector('[data-pick=all]').onclick = () => {
+        box.querySelectorAll('input').forEach(i => { i.checked = true; }); sync();
+      };
+      box.querySelector('[data-pick=none]').onclick = () => {
+        box.querySelectorAll('input').forEach(i => { i.checked = false; }); sync();
+      };
+      sync();
+      msg(m, t('settings.ep_picked', { n: box.querySelectorAll('input:checked').length }), true);
+    };
+    const testBtn = f.querySelector('[data-act=test]');
+    if (testBtn) testBtn.onclick = async () => {
+      msg(m, t('settings.ep_testing'), true);
+      const [ok, j] = await post(`api/endpoints/${encodeURIComponent(f.dataset.id)}/test`);
+      if (!ok) return msg(m, j.error || t('settings.ep_test_fail'), false);
+      msg(m, j.ok ? t('settings.ep_test_ok', { n: j.count }) : (j.error || t('common.failed')), j.ok);
+    };
+    const defBtn = f.querySelector('[data-act=def]');
+    if (defBtn) defBtn.onclick = async () => {
+      const [ok, j] = await post(`api/endpoints/${encodeURIComponent(f.dataset.id)}/default`);
+      if (!ok) return msg(m, j.error || t('common.failed'), false);
+      epList = j.endpoints || epList;
+      renderEndpoints();
+      toast(t('settings.ep_set_default'));
+    };
+    const rmBtn = f.querySelector('[data-act=rm]');
+    if (rmBtn) rmBtn.onclick = async () => {
+      if (!confirm(t('settings.ep_del_confirm', { id: f.dataset.id }))) return;
+      const r = await fetch(`api/endpoints/${encodeURIComponent(f.dataset.id)}`, { method: 'DELETE' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return msg(m, j.error || t('settings.ep_del_fail'), false);
+      epList = j.endpoints || [];
+      epEdit = null;
+      renderEndpoints();
+      toast(t('settings.ep_deleted'));
+    };
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const d = Object.fromEntries(new FormData(f).entries());
+      const body = { label: d.label, base_url: d.base_url, models: d.models };
+      if (d.id) body.id = d.id;
+      if (d.api_key) body.api_key = d.api_key;
+      const [ok, j] = await post('api/endpoints', body);
+      if (!ok) return msg(m, j.error || t('settings.ep_save_fail'), false);
+      epList = j.endpoints || [];
+      epEdit = null;
+      renderEndpoints();
+      toast(t('settings.ep_saved'));
+    };
+  });
+}
+
+$('add-ep').onclick = () => {
+  epEdit = epEdit === '__new' ? null : '__new';
+  renderEndpoints();
+};
+
+async function loadEndpoints() {
+  const r = await fetch('api/endpoints');
+  const j = await r.json().catch(() => ({}));
+  epList = j.endpoints || [];
+  renderEndpoints();
+}
+
+/* ---------- 翻译端点 ---------- */
+let mtList = [];
+let mtEdit = null;
+
+function mtFormHtml(e) {
+  const ep = e || { id: '', label: '', engine: 'deepl', base_url: '', has_key: false, key_hint: '' };
+  return `<form class="ep-form" data-mt-id="${esc(ep.id)}">
+    <div><label class="fg-label">${t('settings.ep_name')}</label>
+      <input class="fg-input" name="label" value="${esc(ep.label)}" placeholder="${esc(t('settings.mt_name_ph'))}"></div>
+    <div><label class="fg-label">${t('settings.ep_id')}</label>
+      <input class="fg-input mono" name="id" value="${esc(ep.id)}" ${ep.id ? 'readonly' : ''} placeholder="deepl"></div>
+    <div><label class="fg-label">${t('settings.mt_engine')}</label>
+      <select class="fg-select" name="engine">
+        <option value="deepl"${ep.engine === 'deepl' ? ' selected' : ''}>DeepL / DeepLX</option>
+      </select></div>
+    <div><label class="fg-label">${t('settings.mt_url')}</label>
+      <input class="fg-input mono" name="base_url" value="${esc(ep.base_url)}" placeholder="${esc(t('settings.mt_url_ph'))}"></div>
+    <div><label class="fg-label">${t('settings.ep_key')}${ep.has_key ? esc(t('settings.ep_key_set', { hint: ep.key_hint })) : ''}</label>
+      <input class="fg-input mono" name="api_key" type="password" autocomplete="off" placeholder="${ep.has_key ? esc(t('settings.ep_key_keep')) : 'fx-...'}"></div>
+    <div class="ep-acts">
+      <button type="submit" class="btn sm primary">${t('common.save')}</button>
+      ${ep.id && !ep.readonly ? `<button type="button" class="btn sm" data-mt-act="def">${t('settings.ep_default')}</button>` : ''}
+      ${ep.id && !ep.readonly ? `<button type="button" class="btn sm danger" data-mt-act="rm">${t('common.delete')}</button>` : ''}
+      <button type="button" class="btn sm ghost" data-mt-act="cancel">${t('settings.ep_collapse')}</button>
+    </div>
+    <div class="fg-status ep-msg" style="margin:0"></div>
+  </form>`;
+}
+
+function renderMtEndpoints() {
+  const host = $('mt-endpoints');
+  const rows = mtList.map(e => {
+    const open = mtEdit === e.id;
+    return `<div class="ep-item">
+      <div class="ep-head">
+        <div>
+          <div class="ep-top">
+            <span class="ep-name">${esc(e.label)}</span>
+            <span class="tk-id">${esc(e.id)}</span>
+            <span class="fg-badge">${esc(e.engine || 'deepl')}</span>
+            ${e.default ? `<span class="fg-badge accent">${t('settings.ep_default_badge')}</span>` : ''}
+            ${e.readonly ? '<span class="fg-badge">config.toml</span>' : ''}
+            ${e.has_key || e.base_url ? '' : `<span class="fg-badge bad">${t('settings.ep_nokey_badge')}</span>`}
+          </div>
+          <div class="ep-url">${esc(e.base_url || 'DeepL Free API')}</div>
+        </div>
+        <button type="button" class="btn sm ghost" data-mt-toggle="${esc(e.id)}">${open ? t('settings.ep_collapse') : t('settings.ep_edit')}</button>
+      </div>
+      ${open ? mtFormHtml(e) : ''}
+    </div>`;
+  }).join('');
+  host.innerHTML = (rows || `<div class="dim-text">${t('settings.mt_none')}</div>`)
+    + (mtEdit === '__new' ? mtFormHtml(null) : '');
+
+  host.querySelectorAll('[data-mt-toggle]').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.mtToggle;
+      mtEdit = mtEdit === id ? null : id;
+      renderMtEndpoints();
+    };
+  });
+  host.querySelectorAll('.ep-form[data-mt-id]').forEach(f => {
+    const m = f.querySelector('.ep-msg');
+    f.querySelector('[data-mt-act=cancel]').onclick = () => { mtEdit = null; renderMtEndpoints(); };
+    const defBtn = f.querySelector('[data-mt-act=def]');
+    if (defBtn) defBtn.onclick = async () => {
+      const [ok, j] = await post(`api/mt-endpoints/${encodeURIComponent(f.dataset.mtId)}/default`, {});
+      if (!ok) return msg(m, j.error || t('common.failed'), false);
+      mtList = j.endpoints || [];
+      renderMtEndpoints();
+      toast(t('settings.ep_default'));
+    };
+    const rmBtn = f.querySelector('[data-mt-act=rm]');
+    if (rmBtn) rmBtn.onclick = async () => {
+      const r = await fetch(`api/mt-endpoints/${encodeURIComponent(f.dataset.mtId)}`, { method: 'DELETE' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return msg(m, j.error || t('settings.ep_del_fail'), false);
+      mtList = j.endpoints || [];
+      mtEdit = null;
+      renderMtEndpoints();
+      toast(t('settings.mt_deleted'));
+    };
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const d = Object.fromEntries(new FormData(f).entries());
+      const body = { label: d.label, engine: d.engine, base_url: d.base_url };
+      if (d.id) body.id = d.id;
+      if (d.api_key) body.api_key = d.api_key;
+      const [ok, j] = await post('api/mt-endpoints', body);
+      if (!ok) return msg(m, j.error || t('settings.ep_save_fail'), false);
+      mtList = j.endpoints || [];
+      mtEdit = null;
+      renderMtEndpoints();
+      toast(t('settings.mt_saved'));
+    };
+  });
+}
+
+$('add-mt').onclick = () => {
+  mtEdit = mtEdit === '__new' ? null : '__new';
+  renderMtEndpoints();
+};
+
+async function loadMtEndpoints() {
+  const r = await fetch('api/mt-endpoints');
+  const j = await r.json().catch(() => ({}));
+  mtList = j.endpoints || [];
+  renderMtEndpoints();
+}
+
+/* ---------- 其余设置 ---------- */
+let lastSettings = null;
+function render(d) {
+  lastSettings = d;
+  $('user').innerHTML = d.user
+    ? `<div class="fg-kv"><span>${t('settings.user_name')}</span><b>${esc(d.user.name)}</b></div>
+       <div class="fg-kv"><span>${t('settings.user_pw')}</span>
+         <span class="kv-act"><b class="fg-pw">••••••••</b>
+           <button type="button" class="btn sm" id="pw-open">${t('settings.user_pw_change')}</button></span>
+       </div>
+       <form class="row" id="pw-form" hidden style="margin:4px 0 10px">
+         <input class="fg-input" id="pwold" type="password" placeholder="${esc(t('settings.user_pw_old'))}"
+                autocomplete="current-password">
+         <input class="fg-input" id="pw" type="password" placeholder="${esc(t('settings.user_pw_new'))}"
+                autocomplete="new-password">
+         <input class="fg-input" id="pw2" type="password" placeholder="${esc(t('settings.user_pw_new2'))}"
+                autocomplete="new-password">
+         <button type="submit" class="btn primary" id="setpw">${t('common.save')}</button>
+         <button type="button" class="btn ghost" id="pw-cancel">${t('common.cancel')}</button>
+       </form>
+       <div class="fg-kv"><span>${t('settings.user_since')}</span><b>${esc(d.user.since || '—')}</b></div>
+       <div class="fg-status" id="pwst"></div>`
+    : `<div class="dim-text">${t('settings.user_none')}</div>`;
+  if (d.user) {
+    const closePw = () => {
+      $('pw-form').hidden = true;
+      $('pw-open').hidden = false;
+      $('pw-form').reset();
+    };
+    $('pw-open').onclick = () => {
+      $('pw-open').hidden = true;
+      $('pw-form').hidden = false;
+      $('pwold').focus();
+    };
+    $('pw-cancel').onclick = closePw;
+    // 用 form 的 submit：回车也能提交，不用每处都接
+    $('pw-form').onsubmit = async ev => {
+      ev.preventDefault();
+      if (!$('pwold').value) return msg($('pwst'), t('settings.pw_need_old'), false);
+      if ($('pw').value.length < 8) return msg($('pwst'), t('settings.pw_too_short'), false);
+      if ($('pw').value !== $('pw2').value) return msg($('pwst'), t('settings.pw_mismatch'), false);
+      const [ok, j] = await post('api/user/password',
+        { old: $('pwold').value, password: $('pw').value });
+      msg($('pwst'), ok ? (j.note || t('settings.pw_changed')) : (j.error || t('common.failed')), ok);
+      if (ok) closePw();
+    };
+  }
+
+  // 删掉就是删掉（GitHub 那派）：不保留失效记录。留一条没有失效时间的记录，
+  // 既答不了「它什么时候停的」，还一直堆在设置页里。追溯去翻日志。
+  // 名字点一下就能改：它只是标签，secret 和 hash 都不动，
+  // 但改错了名字就要删了重建，而重建意味着每台设备都要重配订阅地址。
+  const tokenRow = tk => `
+    <div class="tk" data-tk="${esc(tk.id)}">
+      <div class="tk-name">
+        <b data-name="${esc(tk.id)}" title="${esc(t('settings.token_rename_title'))}">${esc(tk.label || t('settings.token_unnamed'))}</b>
+        <span class="tk-id">${esc(tk.id)}</span>
+      </div>
+      <div class="tk-id">${esc(t('settings.token_last_used', { when: tk.last_used || t('common.never') }))}</div>
+      <button type="button" class="btn sm danger" data-rm="${esc(tk.id)}">${t('common.delete')}</button>
+    </div>`;
+  $('tokens').innerHTML = d.tokens.length
+    ? d.tokens.map(tokenRow).join('')
+    : `<div class="dim-text">${t('settings.token_none')}</div>`;
+
+  /** 把名字那一格换成输入框；回车/失焦保存，Esc 撤销。 */
+  const editName = (el) => {
+    const id = el.dataset.name;
+    const old = el.textContent;
+    const input = document.createElement('input');
+    input.className = 'fg-input tk-edit';
+    input.value = old;
+    el.replaceWith(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const cancel = () => {
+      if (done) return;
+      done = true;
+      input.replaceWith(el);
+      el.textContent = old;
+    };
+    const commit = async () => {
+      if (done) return;
+      const name = input.value.trim();
+      if (!name) { msg($('tst'), t('settings.token_need_name'), false); input.focus(); return; }
+      if (name === old) return cancel();
+      done = true;
+      const r = await fetch('api/tokens/' + encodeURIComponent(id) + '/label', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: name }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        // 重名之类的错误：留在这个输入框里让你改，别把刚打的字吞掉
+        done = false;
+        msg($('tst'), j.error || t('settings.token_rename_fail'), false);
+        input.focus();
+        return;
+      }
+      toast(t('settings.token_renamed'));
+      load();
+    };
+    input.onkeydown = ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+      if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
+    };
+    input.onblur = commit;
+  };
+  $('tokens').querySelectorAll('[data-name]').forEach(b => {
+    b.onclick = () => editName(b);
+  });
+
+  $('tokens').querySelectorAll('[data-rm]').forEach(b => {
+    b.onclick = async () => {
+      if (!confirm(t('settings.token_del_confirm'))) return;
+      const r = await fetch('api/tokens/' + encodeURIComponent(b.dataset.rm), { method: 'DELETE' });
+      if (r.ok) { toast(t('settings.token_deleted')); load(); } else msg($('tst'), t('settings.ep_del_fail'), false);
+    };
+  });
+
+  const st = d.site || {};
+  const envName = esc(st.env || 'FG_BASE_URL');
+  // 站点地址读的是 config.toml（容器里只读挂载），这里只能显示——所以明说去哪儿改
+  $('site').innerHTML = (st.base_url
+    ? `<div class="fg-kv"><span>${t('settings.site_url')}</span><b>${esc(st.base_url)}</b></div>
+       <div class="dim-text" style="padding:8px 0 2px">${t('settings.site_hint', { env: envName })}</div>`
+    : `<div class="dim-text">${t('settings.site_unset', { env: envName })}</div>`)
+    + (st.problem ? `<div class="fg-status err">${esc(st.problem)}</div>` : '');
+
+  const x = d.data;
+  $('data').innerHTML = `
+    <div class="fg-kv"><span>${t('settings.data_log')}</span><b>${x.log_mb} MB</b></div>
+    <div class="fg-kv"><span>${t('settings.data_derive')}</span><b>${x.derive_mb} MB</b></div>
+    <div class="fg-kv"><span>${t('settings.data_out')}</span><b>${x.out_mb} MB</b></div>`;
+}
+
+async function load() {
+  const r = await fetch('api/settings');
+  const d = await r.json().catch(() => ({}));
+  if (d.error) { $('user').innerHTML = `<div class="dim-text">${esc(d.error)}</div>`; return; }
+  render(d);
+}
+
+$('mint').onclick = async () => {
+  const [ok, j] = await post('api/tokens', { label: $('newlabel').value });
+  if (!ok) return msg($('tst'), j.error || t('common.failed'), false);
+  // 顺手存进本机浏览器：`/feeds` 的「复制订阅地址」靠它拼 `?token=`，
+  // 令牌生成只能在这里做，那这一步就不该让用户自己再贴一遍。
+  try { localStorage.setItem('fg_feed_token', j.token); } catch (_) {}
+  msg($('tst'), t('settings.token_minted', { id: j.id, token: j.token }), true);
+  $('newlabel').value = '';
+  load();
+};
+
+document.addEventListener('fg:langchange', () => {
+  renderEndpoints();
+  renderMtEndpoints();
+  if (lastSettings) render(lastSettings);
+});
+
+load();
+loadEndpoints();
+loadMtEndpoints();
+</script>
+</body>
+</html>

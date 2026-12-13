@@ -1,0 +1,49 @@
+# 测试用的样例图：注释、空行、顺序都是测试的一部分（tomledit 要按行改并且字节级还原）。
+# 它不在 graphs/ 下，所以不会被站点当成一张真图。
+[graph]
+id = "aabbccdd"
+name = "测试图"
+
+[[node]]
+id = "cp"
+type = "source.rss"
+
+[node.params]
+url = "https://e.com/feed"
+days = 30
+
+# ---- 选材
+[[node]]
+id = "pick"
+type = "filter.topn"
+inputs = ["cp"]
+
+[node.params]
+max_age_days = 30
+limit = 3
+min_words = 350
+
+[[node]]
+id = "zh"
+type = "map.translate"
+inputs = ["pick"]
+
+[node.params]
+model = "deepseek-chat"
+
+[[node]]
+id = "dig"
+type = "reduce.merge"
+inputs = ["zh"]
+
+[node.params]
+mode = "ai_review"
+period = "day"
+
+[[node]]
+id = "out"
+type = "sink.rss"
+inputs = ["dig"]
+
+[node.params]
+title = "测试图"

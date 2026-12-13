@@ -1,0 +1,11 @@
+.git
+.venv
+data
+graphs
+out
+config.toml
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.DS_Store
