@@ -164,12 +164,15 @@ def test_every_api_call_has_a_route_on_the_server():
 
 
 def test_graph_actions_use_styled_dialog_not_native_prompt():
-    """改名 / 复制 / 部署 / 发布 / 删图都走统一样式弹窗，不再有 window.prompt。"""
+    """改名（含节点改名） / 复制 / 部署 / 发布 / 删图都走统一样式弹窗，不再有原生 prompt。"""
     assert "window.prompt" not in APP
+    assert not re.search(r"(?<![\w.])prompt\s*\(", APP)
     html = (WEB / "index.html").read_text(encoding="utf-8")
     assert 'id="ask"' in html and 'id="ask-input"' in html
     for fn in ("promptAs", "confirmAs"):
         assert f"function {fn}(" in APP
+    node_rename = APP[APP.index("async function renameNode("):APP.index("/* ---------- 节点面板")]
+    assert "await promptAs(" in node_rename
 
 
 def test_canvas_toolbar_is_grouped_by_workflow():

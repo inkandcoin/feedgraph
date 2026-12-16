@@ -768,9 +768,12 @@ async function fetchSource(id) {
 /* 改名 = 改 name。id 是系统生成的，出现在 inputs / body_from / 布局 /
    预览 / 派生缓存里，改它等于把这些引用全弄断——所以界面上根本不给改。 */
 async function renameNode(n) {
-  const want = prompt(`这个节点叫什么？（只影响显示；id ${n.id} 不变）`, n.name || n.id);
-  if (want === null) return;
-  const name = want.trim();
+  const name = await promptAs(
+    `这个节点叫什么？（只影响显示；id ${n.id} 不变）`,
+    n.name || n.id,
+    true,   // 允许清空：空名字 = 显示回落到 id
+  );
+  if (name === null) return;
   if (name === (n.name || '')) return;
   const j = await api('POST', `api/node/${encodeURIComponent(n.id)}/name`, { name });
   if (!j) return;
@@ -1240,7 +1243,7 @@ async function dropGraph() {
   if (!r.ok) return say(j.error || '删除失败', true);
   location.href = '/';
 }
-function promptAs(msg, dv = '') {
+function promptAs(msg, dv = '', allowEmpty = false) {
   return new Promise(resolve => {
     const dlg = askDialog('#ask');
     const inp = /** @type {HTMLInputElement} */ (document.getElementById('ask-input'));
@@ -1261,7 +1264,11 @@ function promptAs(msg, dv = '') {
     };
     const form = /** @type {HTMLFormElement} */ (document.getElementById('ask-form'));
     const cancel = /** @type {HTMLElement} */ (document.getElementById('ask-cancel'));
-    form.onsubmit = e => { e.preventDefault(); finish(inp.value.trim() || null); };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const v = inp.value.trim();
+      finish(allowEmpty ? v : (v || null));
+    };
     cancel.onclick = () => finish(null);
     dlg.oncancel = e => { e.preventDefault(); finish(null); };
     dlg.showModal();
